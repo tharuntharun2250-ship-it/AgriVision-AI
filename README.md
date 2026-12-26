@@ -133,3 +133,10 @@ Tharun P
 B.Sc. Computer Science - Vellore Institute of Technology
 
 Full-Stack Development | Artificial Intelligence | Computer Vision
+
+## License
+
+AgriVision AI source code is licensed under GNU AGPL-3.0.
+
+See LICENSE and ATTRIBUTION.md for details.
+Third-party datasets remain subject to their respective terms.
