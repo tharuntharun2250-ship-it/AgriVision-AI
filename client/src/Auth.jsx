@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { Sprout, ShieldCheck, ScanLine, Droplets, Eye, EyeOff } from "lucide-react";
 import "./Auth.css";
 
@@ -18,7 +18,7 @@ export default function Auth({ onLogin }) {
 
     try {
       const response = await fetch(
-        "http://127.0.0.1:8000/api/auth/" +
+        (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api").replace(/\/+$/, "") + "/auth/" +
         (register ? "register" : "login"),
         {
           method: "POST",

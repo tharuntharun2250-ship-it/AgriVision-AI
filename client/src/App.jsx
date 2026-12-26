@@ -1,4 +1,4 @@
-﻿import { downloadDetectionPDF, downloadFarmPDF } from "./PDFReports";
+import { downloadDetectionPDF, downloadFarmPDF } from "./PDFReports";
 import Auth from "./Auth";
 import DiseaseGuidance from "./DiseaseGuidance";
 import IrrigationCalculator from "./IrrigationCalculator";
@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import "./App.css";
 
-const API = "http://127.0.0.1:8000/api";
+const API = (import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api").replace(/\/+$/, "");
 
 const navigation = [
   ["Dashboard", LayoutDashboard],

@@ -1,4 +1,5 @@
-﻿from fastapi import Depends
+import os
+from fastapi import Depends
 from backend.auth import router, initialize_auth, current_user
 from fastapi import Form
 from backend.enhanced_detection import enhanced_predict
@@ -19,17 +20,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from ultralytics import YOLO
 
 ROOT = Path(__file__).resolve().parent.parent
-MODEL_PATH = ROOT / "runs/AgriVision_v1/weights/best.pt"
-DB_PATH = ROOT / "backend/agrivision.db"
+MODEL_PATH = Path(os.getenv("MODEL_PATH", str(ROOT / "runs/AgriVision_v1/weights/best.pt")))
+DB_PATH = Path(os.getenv("DB_PATH", str(ROOT / "backend/agrivision.db")))
+DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(title="AgriVision AI", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173"
-    ],
+    allow_origins=[origin.strip() for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if origin.strip()],
     allow_methods=["*"],
     allow_headers=["*"]
 )

@@ -1,4 +1,5 @@
-﻿import sqlite3
+import os
+import sqlite3
 import hashlib
 import hmac
 import secrets
@@ -10,7 +11,7 @@ from contextlib import closing
 from fastapi import APIRouter, HTTPException, Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
-DB = Path(__file__).resolve().parent / "agrivision.db"
+DB = Path(os.getenv("DB_PATH", str(Path(__file__).resolve().parent / "agrivision.db")))
 router = APIRouter(prefix="/api/auth")
 bearer = HTTPBearer(auto_error=False)
 
