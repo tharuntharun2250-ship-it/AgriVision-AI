@@ -10,3 +10,7 @@ ultralytics
 pyyaml
 torch
 torchvision
+pg8000==1.31.8
+pymongo
+dnspython
+python-dotenv

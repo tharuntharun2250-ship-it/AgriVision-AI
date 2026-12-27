@@ -7,7 +7,7 @@ from pathlib import Path
 from threading import Lock
 from datetime import datetime, timezone
 from contextlib import closing
-import sqlite3
+from backend.database import db, next_id
 import json
 import io
 import base64
@@ -21,8 +21,7 @@ from ultralytics import YOLO
 
 ROOT = Path(__file__).resolve().parent.parent
 MODEL_PATH = Path(os.getenv("MODEL_PATH", str(ROOT / "runs/AgriVision_v1/weights/best.pt")))
-DB_PATH = Path(os.getenv("DB_PATH", str(ROOT / "backend/agrivision.db")))
-DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+
 
 app = FastAPI(title="AgriVision AI", version="1.0.0")
 
@@ -46,32 +45,7 @@ TEST_AP = [
     .985, .773, .763, .966, .531
 ]
 
-def connect():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    return conn
 
-with closing(connect()) as conn:
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS detections (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            filename TEXT,
-            created_at TEXT,
-            results TEXT
-        )
-    """)
-
-    conn.execute("""
-        CREATE TABLE IF NOT EXISTS farms (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            crop TEXT NOT NULL,
-            location TEXT,
-            acres REAL NOT NULL
-        )
-    """)
-
-    conn.commit()
 
 initialize_auth()
 app.include_router(router)
@@ -150,19 +124,17 @@ def detect(
 
     created_at = datetime.now(timezone.utc).isoformat()
 
-    with closing(connect()) as conn:
-        cursor = conn.execute(
-            """INSERT INTO detections
-            (filename, created_at, results, user_id)
-            VALUES (?, ?, ?, ?)""",
-            (
-                file.filename,
-                created_at,
-                json.dumps(detections), user["id"]
-            )
-        )
-        scan_id = cursor.lastrowid
-        conn.commit()
+
+    scan_id = next_id("detections")
+
+    db.detections.insert_one({
+        "id": scan_id,
+        "filename": file.filename,
+        "created_at": created_at,
+        "results": detections,
+        "user_id": user["id"]
+    })
+
 
     return {
         "id": scan_id,
@@ -184,35 +156,32 @@ def detect(
         "experimental": True
     }
 
+
 @app.get("/api/history")
 def history(user: dict = Depends(current_user)):
-    with closing(connect()) as conn:
-        rows = conn.execute(
-            "SELECT * FROM detections WHERE user_id = ? ORDER BY id DESC LIMIT 100", (user["id"],)
-        ).fetchall()
-
-    return [
-        {
-            **dict(row),
-            "results": json.loads(row["results"])
-        }
-        for row in rows
-    ]
+    return list(
+        db.detections.find(
+            {"user_id": user["id"]},
+            {"_id": 0}
+        ).sort("id", -1).limit(100)
+    )
 
 @app.get("/api/dashboard")
 def dashboard(user: dict = Depends(current_user)):
-    with closing(connect()) as conn:
-        scans = conn.execute(
-            "SELECT COUNT(*) FROM detections WHERE user_id = ?", (user["id"],)
-        ).fetchone()[0]
+    query = {"user_id": user["id"]}
 
-        farms = conn.execute(
-            "SELECT COUNT(*) FROM farms WHERE user_id = ?", (user["id"],)
-        ).fetchone()[0]
+    scans = db.detections.count_documents(query)
+    farms = db.farms.count_documents(query)
 
-        acres = conn.execute(
-            "SELECT COALESCE(SUM(acres), 0) FROM farms WHERE user_id = ?", (user["id"],)
-        ).fetchone()[0]
+    totals = list(db.farms.aggregate([
+        {"$match": query},
+        {"$group": {
+            "_id": None,
+            "acres": {"$sum": "$acres"}
+        }}
+    ]))
+
+    acres = totals[0]["acres"] if totals else 0
 
     return {
         "total_scans": scans,
@@ -224,12 +193,12 @@ def dashboard(user: dict = Depends(current_user)):
 
 @app.get("/api/farms")
 def farms(user: dict = Depends(current_user)):
-    with closing(connect()) as conn:
-        rows = conn.execute(
-            "SELECT * FROM farms WHERE user_id = ? ORDER BY id DESC", (user["id"],)
-        ).fetchall()
-
-    return [dict(row) for row in rows]
+    return list(
+        db.farms.find(
+            {"user_id": user["id"]},
+            {"_id": 0}
+        ).sort("id", -1)
+    )
 
 @app.post("/api/farms")
 def add_farm(data: dict, user: dict = Depends(current_user)):
@@ -247,30 +216,31 @@ def add_farm(data: dict, user: dict = Depends(current_user)):
     if not name or not crop:
         raise HTTPException(400, "Farm name and crop required")
 
-    with closing(connect()) as conn:
-        cursor = conn.execute(
-            """INSERT INTO farms
-            (name, crop, location, acres, user_id)
-            VALUES (?, ?, ?, ?, ?)""",
-            (name, crop, location, acres, user["id"])
-        )
-        conn.commit()
+    farm_id = next_id("farms")
 
-    return {"id": cursor.lastrowid, "message": "Farm added"}
+    db.farms.insert_one({
+        "id": farm_id,
+        "name": name,
+        "crop": crop,
+        "location": location,
+        "acres": acres,
+        "user_id": user["id"]
+    })
+
+    return {"id": farm_id, "message": "Farm added"}
 
 @app.delete("/api/farms/{farm_id}")
 def delete_farm(farm_id: int, user: dict = Depends(current_user)):
-    with closing(connect()) as conn:
-        cursor = conn.execute(
-            "DELETE FROM farms WHERE id = ? AND user_id = ?",
-            (farm_id, user["id"])
-        )
-        conn.commit()
+    result = db.farms.delete_one({
+        "id": farm_id,
+        "user_id": user["id"]
+    })
 
-        if not cursor.rowcount:
-            raise HTTPException(404, "Farm not found")
+    if not result.deleted_count:
+        raise HTTPException(404, "Farm not found")
 
     return {"message": "Farm deleted"}
+
 
 @app.get("/api/weather")
 async def weather(latitude: float, longitude: float):

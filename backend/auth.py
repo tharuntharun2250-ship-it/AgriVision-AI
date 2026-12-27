@@ -1,5 +1,7 @@
 import os
-import sqlite3
+from backend.database import db, next_id, initialize_database
+from pymongo.errors import DuplicateKeyError
+from datetime import datetime, timezone, timedelta
 import hashlib
 import hmac
 import secrets
@@ -11,48 +13,13 @@ from contextlib import closing
 from fastapi import APIRouter, HTTPException, Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 
-DB = Path(os.getenv("DB_PATH", str(Path(__file__).resolve().parent / "agrivision.db")))
+
 router = APIRouter(prefix="/api/auth")
 bearer = HTTPBearer(auto_error=False)
 
-def connect():
-    conn = sqlite3.connect(DB)
-    conn.row_factory = sqlite3.Row
-    return conn
-
 def initialize_auth():
-    with closing(connect()) as conn:
-        conn.executescript("""
-            CREATE TABLE IF NOT EXISTS users (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT NOT NULL,
-                email TEXT UNIQUE NOT NULL,
-                password TEXT NOT NULL
-            );
+    initialize_database()
 
-            CREATE TABLE IF NOT EXISTS sessions (
-                token_hash TEXT PRIMARY KEY,
-                user_id INTEGER NOT NULL,
-                expires INTEGER NOT NULL
-            );
-        """)
-
-        for table in ("farms", "detections"):
-            columns = [
-                row["name"] for row in
-                conn.execute(f"PRAGMA table_info({table})")
-            ]
-            if "user_id" not in columns:
-                conn.execute(
-                    f"ALTER TABLE {table} ADD COLUMN user_id INTEGER"
-                )
-
-            conn.execute(
-                f"CREATE INDEX IF NOT EXISTS idx_{table}_user "
-                f"ON {table}(user_id)"
-            )
-
-        conn.commit()
 
 def hash_password(password, salt=None):
     salt = salt or secrets.token_hex(16)
@@ -75,23 +42,15 @@ def verify_password(password, stored):
 def token_hash(token):
     return hashlib.sha256(token.encode()).hexdigest()
 
+
 def create_session(user):
     token = secrets.token_urlsafe(32)
 
-    with closing(connect()) as conn:
-        conn.execute(
-            "DELETE FROM sessions WHERE expires <= ?",
-            (int(time.time()),)
-        )
-        conn.execute(
-            "INSERT INTO sessions VALUES (?, ?, ?)",
-            (
-                token_hash(token),
-                user["id"],
-                int(time.time()) + 7 * 86400
-            )
-        )
-        conn.commit()
+    db.sessions.insert_one({
+        "token_hash": token_hash(token),
+        "user_id": user["id"],
+        "expires": datetime.now(timezone.utc) + timedelta(days=7)
+    })
 
     return {
         "token": token,
@@ -108,22 +67,24 @@ def current_user(
     if not credentials:
         raise HTTPException(401, "Please sign in")
 
-    with closing(connect()) as conn:
-        user = conn.execute("""
-            SELECT users.id, users.name, users.email
-            FROM sessions
-            JOIN users ON users.id = sessions.user_id
-            WHERE sessions.token_hash = ?
-            AND sessions.expires > ?
-        """, (
-            token_hash(credentials.credentials),
-            int(time.time())
-        )).fetchone()
+    session = db.sessions.find_one({
+        "token_hash": token_hash(credentials.credentials),
+        "expires": {"$gt": datetime.now(timezone.utc)}
+    })
+
+    if not session:
+        raise HTTPException(401, "Session expired or invalid")
+
+    user = db.users.find_one(
+        {"id": session["user_id"]},
+        {"_id": 0, "id": 1, "name": 1, "email": 1}
+    )
 
     if not user:
         raise HTTPException(401, "Session expired or invalid")
 
-    return dict(user)
+    return user
+
 
 @router.post("/register")
 def register(data: dict):
@@ -144,25 +105,22 @@ def register(data: dict):
             400, "Password must contain 8 to 128 characters"
         )
 
-    hashed = hash_password(password)
 
-    with closing(connect()) as conn:
-        try:
-            cursor = conn.execute(
-                "INSERT INTO users (name,email,password) VALUES (?,?,?)",
-                (name, email, hashed)
-            )
-            conn.commit()
-        except sqlite3.IntegrityError:
-            raise HTTPException(409, "Email already registered")
+    user = {
+        "id": next_id("users"),
+        "name": name,
+        "email": email,
+        "password": hash_password(password)
+    }
 
-        user = {
-            "id": cursor.lastrowid,
-            "name": name,
-            "email": email
-        }
+    try:
+        db.users.insert_one(user)
+    except DuplicateKeyError:
+        raise HTTPException(409, "Email already registered")
 
     return create_session(user)
+
+
 
 @router.post("/login")
 def login(data: dict):
@@ -172,31 +130,26 @@ def login(data: dict):
     if len(password) > 128:
         raise HTTPException(401, "Invalid email or password")
 
-    with closing(connect()) as conn:
-        user = conn.execute(
-            "SELECT * FROM users WHERE email = ?",
-            (email,)
-        ).fetchone()
+    user = db.users.find_one({"email": email})
 
     if not user or not verify_password(password, user["password"]):
         raise HTTPException(401, "Invalid email or password")
 
     return create_session(user)
 
+
 @router.get("/me")
 def me(user=Depends(current_user)):
     return user
+
 
 @router.post("/logout")
 def logout(
     user=Depends(current_user),
     credentials=Depends(bearer)
 ):
-    with closing(connect()) as conn:
-        conn.execute(
-            "DELETE FROM sessions WHERE token_hash = ?",
-            (token_hash(credentials.credentials),)
-        )
-        conn.commit()
+    db.sessions.delete_one({
+        "token_hash": token_hash(credentials.credentials)
+    })
 
     return {"message": "Logged out"}
