@@ -1,33 +1,37 @@
-﻿# AgriVision AI
+﻿# 🌱 AgriVision AI – AI-Powered Crop Disease Detection & Smart Farm Management
 
-AI-powered crop disease detection and smart farm management platform.
+AgriVision AI is a full-stack agricultural intelligence platform designed to help farmers identify possible crop diseases using AI, monitor crop health, manage farm records, access real-time weather forecasts and estimate irrigation requirements through a modern and responsive dashboard.
 
-[Live Demo](https://agri-vision-ai-pi.vercel.app) |
-[AI Backend](https://huggingface.co/spaces/thala0707/AgriVision-AI) |
-[API Documentation](https://thala0707-agrivision-ai.hf.space/backend/docs)
+## 🌐 Live Demo
 
-## Overview
+- **Live Application:** https://agri-vision-ai-pi.vercel.app
+- **GitHub Repository:** https://github.com/tharuntharun2250-ship-it/AgriVision-AI
+- **AI Backend:** https://huggingface.co/spaces/thala0707/AgriVision-AI
+- **API Documentation:** https://thala0707-agrivision-ai.hf.space/backend/docs
 
-AgriVision AI combines computer vision, agricultural
-analytics and cloud technology to support farmers in
-crop monitoring and farm management.
+## ✨ Features
 
-## Key Features
+### User Authentication
 
-- Custom-trained YOLO11n disease detection
-- 30 detection classes across 5 crops
-- Standard and enhanced image analysis
-- Automatic CPU fallback for GPU quota exhaustion
-- English and Tamil agricultural guidance
-- Secure user authentication
-- Persistent farm management
-- Disease detection history
-- Live weather forecasts
-- Irrigation requirement estimation
-- PDF and CSV report generation
-- Responsive dashboard
+- User registration and login
+- Secure password hashing using PBKDF2
+- Bearer-token authentication
+- Persistent user accounts and farm records
+- Session management and logout
+- User-specific dashboard and records
 
-## Supported Crops
+### AI Crop Disease Detection
+
+- Custom-trained YOLO11n object detection model
+- 30 detection classes across five supported crops
+- Standard and Enhanced image analysis modes
+- Crop image upload and AI-powered screening
+- Detection confidence scores
+- Annotated images highlighting possible crop conditions
+- GPU-powered inference with implemented CPU fallback
+- Experimental reliability warnings
+
+### Supported Crops
 
 - Banana
 - Cauliflower
@@ -35,154 +39,336 @@ crop monitoring and farm management.
 - Groundnut
 - Radish
 
-## Technology Stack
+### Crop Health and Bilingual Guidance
 
-| Layer | Technology |
+- Information about supported diseases and pests
+- Possible symptoms and general management guidance
+- English and Tamil language support
+- Disease-specific reliability information
+- Agricultural expert consultation recommendations
+
+### Smart Farm Management
+
+- Add and delete farms
+- Record farm names, crops and locations
+- Manage cultivated area
+- Persistent farm storage using MongoDB Atlas
+- Farm statistics and dashboard summaries
+
+### Weather and Irrigation
+
+- Real-time weather information from Open-Meteo
+- Seven-day weather forecasts
+- Temperature, humidity, rainfall and wind information
+- Location-based weather data
+- Irrigation requirement estimates
+- Crop growth-stage and irrigation-method considerations
+
+### Detection History and Reports
+
+- Save detection records
+- Review previous crop analyses
+- Download PDF reports
+- Export detection history to CSV
+- Generate farm summary reports
+
+### User Interface
+
+- Modern agricultural dashboard
+- Responsive desktop and mobile layout
+- Dedicated application sections
+- User-friendly navigation
+- Image upload and detection result display
+
+## 🛠️ Technologies Used
+
+| Technology | Purpose |
 |---|---|
-| Frontend | React, Vite |
-| Backend | Python, FastAPI |
-| Computer Vision | YOLO11n, PyTorch, OpenCV |
-| Database | MongoDB Atlas |
-| Authentication | PBKDF2, Bearer Tokens |
-| Weather | Open-Meteo API |
-| Frontend Hosting | Vercel |
-| Backend Hosting | Hugging Face Spaces |
-| GPU | ZeroGPU |
+| React.js | Frontend development |
+| Vite | Frontend build tool |
+| JavaScript | Application logic |
+| CSS3 | Interface styling |
+| Lucide React | Icons |
+| Python | Backend and AI development |
+| FastAPI | REST API development |
+| YOLO11n | Crop-condition object detection |
+| PyTorch | Deep learning inference |
+| OpenCV | Image processing |
+| MongoDB Atlas | Cloud database |
+| PyMongo | Database integration |
+| PBKDF2 | Password hashing |
+| Open-Meteo | Weather forecasting |
+| jsPDF | PDF generation |
+| Git and GitHub | Version control |
+| Vercel | Frontend hosting |
+| Hugging Face Spaces | Backend hosting |
+| ZeroGPU | GPU inference |
 
-## System Architecture
+## 🏗️ System Architecture
 
-```mermaid
-flowchart TD
-    A[User] --> B[React Frontend - Vercel]
-    B --> C[FastAPI - Hugging Face]
-    C --> D[YOLO11n Model]
-    C --> E[MongoDB Atlas]
-    C --> F[Open-Meteo API]
-    D --> G[GPU Inference]
-    D --> H[CPU Fallback]
-    C --> B
+```text
+User
+  |
+  v
+React + Vite Frontend
+      |
+      v
+FastAPI REST Backend
+      |
+      +----> User Authentication
+      |           |
+      |           v
+      |       MongoDB Atlas
+      |
+      +----> YOLO11n AI Model
+      |           |
+      |           v
+      |       GPU / CPU Inference
+      |
+      +----> Farm and Detection Records
+      |           |
+      |           v
+      |       MongoDB Atlas
+      |
+      +----> Open-Meteo API
+      |
+      v
+Dashboard, Disease Results and Reports
 ```
 
-## Model Performance
+The frontend communicates with the FastAPI backend through REST endpoints. MongoDB provides persistent storage, the trained YOLO11n model performs image analysis, and Open-Meteo provides weather information.
 
-Held-out dataset evaluation:
+## 🧠 AI Model Performance
 
-| Metric | Result |
+The custom YOLO11n model was trained for 10 epochs using an audited agricultural image dataset.
+
+| Evaluation Metric | Result |
 |---|---:|
-| Training epochs | 10 |
 | Detection classes | 30 |
 | Test images | 2,191 |
 | Precision | 57.4% |
 | Recall | 49.5% |
 | mAP50 | 52.0% |
-| mAP50-95 | 35.1% |
+| mAP50–95 | 35.1% |
 
-These are object detection evaluation metrics,
-not overall classification accuracy.
+These are object detection metrics, not overall classification accuracy. Performance varies across classes, and the model requires further field validation.
 
-Performance varies significantly across classes.
-Enhanced inference has not been independently benchmarked.
+## 📚 Training Dataset
 
-## Dataset
+**Dataset:** Multi-Crop Disease Dataset
 
-Multi-Crop Disease Dataset, Tamil Nadu.
+**Source:** https://data.mendeley.com/datasets/6243z8r6t6/1
 
-Source:
-https://data.mendeley.com/datasets/6243z8r6t6/1
+The dataset was audited and cleaned before training to reduce possible overlap between training and evaluation images.
 
-The dataset was audited and cleaned before training
-to reduce potential overlap between dataset splits.
+See `ATTRIBUTION.md` for detailed third-party attribution and licensing caveats.
 
-See ATTRIBUTION.md for attribution, licensing
-information and dataset limitations.
+## 📁 Project Structure
 
-## Local Installation
+```text
+AgriVision-AI/
+├── backend/
+│   ├── auth.py
+│   ├── database.py
+│   ├── main.py
+│   ├── enhanced_detection.py
+│   ├── audit_dataset.py
+│   ├── clean_dataset.py
+│   └── requirements.txt
+│
+├── client/
+│   ├── public/
+│   ├── src/
+│   │   ├── App.jsx
+│   │   ├── App.css
+│   │   ├── Auth.jsx
+│   │   ├── Auth.css
+│   │   ├── DiseaseGuidance.jsx
+│   │   ├── DiseaseKnowledge.js
+│   │   ├── IrrigationCalculator.jsx
+│   │   ├── PDFReports.js
+│   │   └── main.jsx
+│   ├── package.json
+│   └── vite.config.js
+│
+├── LICENSE
+├── ATTRIBUTION.md
+├── .gitignore
+└── README.md
+```
 
-Clone the repository:
+The training dataset, model weights, secrets and cloud-specific deployment files are excluded from this GitHub repository.
 
-```bash
+## 🚀 Getting Started
+
+### Prerequisites
+
+- Python 3.12
+- Node.js and npm
+- Git
+- MongoDB Atlas
+- Trained YOLO11n model weights
+
+### 1. Clone the Repository
+
+```powershell
 git clone https://github.com/tharuntharun2250-ship-it/AgriVision-AI.git
 cd AgriVision-AI
 ```
 
-Create a Python 3.12 virtual environment and install
-backend dependencies:
+### 2. Backend Setup
 
-```bash
-python -m venv .venv
-pip install -r backend/requirements.txt
+Create a Python virtual environment:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r backend/requirements.txt
 ```
 
-Activate the virtual environment before installing
-dependencies or running the backend.
+Create `backend/.env` and configure your own MongoDB credentials:
 
-Configure the backend environment:
+```dotenv
+MONGO_URI=your_mongodb_connection_string
+MONGO_DB=agrivision
+```
 
-- MONGO_URI
-- MONGO_DB
-- MODEL_PATH
-- CORS_ORIGINS
-
-Keep database credentials private.
-
-Obtain the trained model weights from the Hugging Face
-Space, subject to the applicable licensing terms,
-and configure MODEL_PATH.
+Configure `MODEL_PATH` to point to your trained `best.pt` file.
 
 Start the backend:
 
-```bash
-python -m uvicorn backend.main:app --port 8000
+```powershell
+python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-Start the frontend in a separate terminal:
+### 3. Frontend Setup
 
-```bash
+Open another terminal:
+
+```powershell
 cd client
 npm install
+```
+
+Create `client/.env`:
+
+```dotenv
+VITE_API_URL=http://127.0.0.1:8000/api
+```
+
+Start the frontend:
+
+```powershell
 npm run dev
 ```
 
-Set VITE_API_URL to http://127.0.0.1:8000/api
-for local development.
+Open the local URL displayed by Vite, usually:
 
-## Testing
+```text
+http://localhost:5173
+```
 
-All ten functional acceptance checks passed during
-manual deployment testing.
+## 🔐 Authentication and Security
 
-CPU fallback has been implemented but has not yet
-been independently verified under exhausted GPU quota.
+AgriVision AI implements:
 
-## Limitations
+- PBKDF2 password hashing
+- Bearer-token authentication
+- Server-side session management
+- Protected API endpoints
+- User-specific database records
+- Environment variables for sensitive credentials
 
-- Experimental disease detection model.
-- Performance varies by crop and disease class.
-- Free cloud hosting has resource and usage limits.
-- Irrigation calculations are approximate estimates.
-- Agricultural guidance is not a confirmed diagnosis
-  or a substitute for professional agricultural advice.
+Additional production security testing and rate limiting remain future improvements.
 
-## Future Enhancements
+## ☁️ Deployment
 
-- Improved model training and field validation
-- Additional crop and disease classes
-- Yield prediction
-- Advanced soil analysis
-- Mobile application
-- Voice-based agricultural assistance
+| Component | Platform |
+|---|---|
+| Frontend | Vercel |
+| Backend | Hugging Face Spaces |
+| Database | MongoDB Atlas |
+| AI Inference | Hugging Face ZeroGPU |
+| Source Code | GitHub |
 
-## Developer
+### Production URLs
 
-Tharun P
+**Frontend:** https://agri-vision-ai-pi.vercel.app
 
-B.Sc. Computer Science
+**Backend:** https://thala0707-agrivision-ai.hf.space/backend/
 
-GitHub:
-https://github.com/tharuntharun2250-ship-it
+**API Documentation:** https://thala0707-agrivision-ai.hf.space/backend/docs
 
-## License
+Free cloud hosting has resource and usage limits.
 
-GNU Affero General Public License v3.0.
+## ✅ Application Testing
 
-See LICENSE and ATTRIBUTION.md for details.
+Ten manual functional checks have passed, covering authentication, both detection modes, bilingual guidance, farm management, detection history, weather, irrigation, PDF/CSV reports and data persistence.
+
+CPU fallback under exhausted GPU quota has been implemented but not independently verified.
+
+## 📸 Application Screenshots
+
+Screenshots can be added for:
+
+- Login and registration
+- Dashboard
+- Disease detection
+- Farm management
+- Weather forecast
+- Irrigation calculator
+- Reports and history
+
+## 🎯 Project Objectives
+
+- Support AI-based crop condition screening
+- Simplify farm record management
+- Provide weather information and irrigation estimates
+- Support English and Tamil agricultural guidance
+- Demonstrate real-world full-stack AI development
+- Gain practical cloud deployment experience
+
+## 📚 Learning Outcomes
+
+- Full-stack application development
+- React and FastAPI integration
+- Computer vision and YOLO training
+- MongoDB database management
+- User authentication
+- REST API development
+- Weather API integration
+- PDF and CSV generation
+- Cloud deployment and troubleshooting
+- Dataset evaluation and model limitations
+
+## 🔮 Future Enhancements
+
+- Improve model performance across disease classes
+- Validate results using independent farm images
+- Add more supported crops
+- Implement automated testing
+- Improve production security
+- Add yield prediction and advanced soil analysis
+- Develop a mobile application
+
+## 👨‍💻 Developer
+
+**Tharun P**
+
+B.Sc. Computer Science Graduate
+
+Aspiring Full-Stack Developer
+
+**GitHub:** https://github.com/tharuntharun2250-ship-it
+
+## 📄 License
+
+AgriVision AI application source code is licensed under GNU AGPL-3.0.
+
+See `LICENSE` and `ATTRIBUTION.md` for details.
+
+---
+
+**AgriVision AI – Smarter crop monitoring through responsible AI.**
+
+Built using React.js, Python, FastAPI, YOLO11n and MongoDB.
