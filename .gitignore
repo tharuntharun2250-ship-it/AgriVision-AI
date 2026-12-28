@@ -49,3 +49,7 @@ Thumbs.db
 *.log
 
 backups/
+
+hf_deploy/
+
+hf_test/
